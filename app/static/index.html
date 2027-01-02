@@ -1,0 +1,762 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel | IoT Monitoring</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+:root{
+ --bg:#0c1113;--sidebar:#11191c;--panel:#151f22;--panel2:#192629;
+ --border:#283638;--text:#e8efed;--muted:#849493;
+ --orange:#f49a38;--teal:#42c2ad;--red:#ed6b62;--yellow:#e7bd60;
+ --mono:'IBM Plex Mono',monospace;--sans:'DM Sans',sans-serif
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans)}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:235px;background:var(--sidebar);border-right:1px solid var(--border);padding:25px 17px;display:flex;flex-direction:column;flex-shrink:0}
+.brand{display:flex;align-items:center;gap:12px;padding:0 9px 35px}
+.brand-icon{width:37px;height:37px;border-radius:10px;background:#f49a3818;border:1px solid #f49a3850;display:grid;place-items:center;color:var(--orange);font-size:20px}
+.brand-name{font-size:17px;font-weight:800;letter-spacing:1.4px}
+.brand-sub{font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:3px}
+.nav-label{font-size:10px;color:#627271;letter-spacing:1.5px;padding:0 11px;margin:12px 0}
+.nav-btn{display:flex;align-items:center;gap:12px;padding:12px 13px;margin:3px 0;color:#91a09e;border:0;background:transparent;border-radius:7px;text-align:left;width:100%;font-size:13px}
+.nav-btn:hover,.nav-btn.active{background:#253235;color:var(--text)}
+.nav-btn.active{border-left:2px solid var(--orange);padding-left:11px}
+.nav-icon{width:18px;text-align:center;font-size:16px}
+.side-bottom{margin-top:auto;padding:15px 10px 0;border-top:1px solid var(--border)}
+.connection{display:flex;align-items:center;gap:9px;font-size:11px;color:var(--muted)}
+.dot{width:7px;height:7px;background:var(--teal);border-radius:50%;box-shadow:0 0 9px #42c2ad80}
+.main{flex:1;min-width:0;padding:27px 34px 40px;max-width:1700px;margin:auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:28px}
+.eyebrow{font-family:var(--mono);font-size:10px;color:var(--orange);letter-spacing:1.7px;margin-bottom:8px}
+h1{font-size:25px;margin:0;font-weight:700;letter-spacing:-.6px}
+.subtitle{font-size:12px;color:var(--muted);margin-top:7px}
+.top-actions{display:flex;align-items:center;gap:12px}
+.system-pill{border:1px solid #42c2ad45;background:#42c2ad12;color:var(--teal);padding:9px 12px;border-radius:5px;font-size:10px;letter-spacing:.7px;font-family:var(--mono)}
+.clock{font-family:var(--mono);font-size:11px;color:var(--muted)}
+.logout{background:transparent;border:1px solid var(--border);color:var(--muted);padding:8px 12px;border-radius:5px;font-size:11px}
+.logout:hover{border-color:var(--orange);color:var(--orange)}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:17px}
+.metric,.panel{background:var(--panel);border:1px solid var(--border);border-radius:9px}
+.metric{padding:18px 19px;position:relative;overflow:hidden}
+.metric:after{content:"";position:absolute;width:55px;height:55px;border:1px solid #ffffff09;border-radius:50%;right:-17px;top:-18px}
+.metric-label{font-size:11px;color:var(--muted);letter-spacing:.3px}
+.metric-value{font-size:28px;font-weight:700;margin-top:11px;letter-spacing:-1px}
+.metric-foot{font-size:10px;color:var(--muted);margin-top:7px}
+.metric-accent{color:var(--orange)}.metric-teal{color:var(--teal)}.metric-red{color:var(--red)}
+.content-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,.85fr);gap:16px;margin-bottom:16px}
+.panel{padding:19px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.panel-title{font-size:13px;font-weight:700}
+.panel-note{font-size:10px;color:var(--muted);margin-top:5px}
+.select{background:#101719;color:var(--text);border:1px solid var(--border);border-radius:5px;padding:8px 10px;font-size:11px;max-width:190px}
+.chart-wrap{height:250px;position:relative}
+.sensor-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.sensor-card{background:#111a1d;border:1px solid var(--border);border-radius:7px;padding:13px 12px;min-width:0}
+.sensor-name{font-size:11px;color:#aab8b5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sensor-value{font-family:var(--mono);font-size:19px;font-weight:600;margin:12px 0 5px;white-space:nowrap}
+.sensor-unit{font-size:10px;color:var(--muted);font-weight:400}
+.sensor-status{font-size:9px;letter-spacing:.6px;color:var(--teal);display:flex;align-items:center;gap:5px}
+.sensor-status .dot{width:5px;height:5px;box-shadow:none}
+.bottom-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th{font-size:9px;letter-spacing:1px;color:#71817f;font-weight:600;padding:10px 8px;border-bottom:1px solid var(--border)}
+td{font-size:11px;padding:12px 8px;border-bottom:1px solid #263235;color:#c3cecb}
+tr:last-child td{border-bottom:0}
+.status-tag{font-size:9px;padding:4px 7px;border-radius:4px;background:#42c2ad15;color:var(--teal)}
+.status-tag.alert{background:#ed6b6218;color:var(--red)}
+.alert-list{display:flex;flex-direction:column;gap:10px}
+.alert-item{display:flex;gap:11px;padding:11px;background:#111a1d;border:1px solid var(--border);border-radius:6px}
+.alert-mark{width:27px;height:27px;flex-shrink:0;display:grid;place-items:center;border-radius:6px;background:#ed6b6218;color:var(--red)}
+.alert-message{font-size:11px;line-height:1.5;color:#d5dfdc}
+.alert-time{font-size:9px;color:var(--muted);margin-top:5px;font-family:var(--mono)}
+.read-alert-btn{margin-top:9px;padding:6px 10px;background:#42c2ad15;border:1px solid #42c2ad50;border-radius:4px;color:var(--teal);font-size:10px}
+.read-alert-btn:hover{background:#42c2ad30}
+.delete-rule-btn{background:#ed6b6215;border:1px solid #ed6b6250;color:var(--red);border-radius:4px;padding:6px 10px;font-size:10px}
+.delete-rule-btn:hover{background:#ed6b6230}
+.delete-rule-btn:disabled{opacity:.5;cursor:not-allowed}
+.action-btn{background:var(--orange);color:#171a19;border:0;border-radius:5px;padding:9px 13px;font-size:11px;font-weight:700}
+.action-btn:hover{filter:brightness(1.1)}
+.secondary-btn{background:#1c292c;border:1px solid var(--border);color:var(--text);border-radius:5px;padding:9px 13px;font-size:11px}
+.secondary-btn:hover{border-color:var(--orange)}
+.section{display:none}.section.active{display:block}
+.section-panel{margin-bottom:16px}
+.refresh-note{font-size:10px;color:var(--muted);font-family:var(--mono)}
+.empty{color:var(--muted);font-size:11px;padding:18px 0}
+.loading{color:var(--muted);font-size:11px}
+.read-alert-btn:disabled,.action-btn:disabled{opacity:.5;cursor:not-allowed}
+.modal-backdrop{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal-backdrop.open{display:flex}
+.modal{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:23px}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.modal-title{font-size:17px;font-weight:700}
+.close-btn{background:transparent;border:0;color:var(--muted);font-size:22px}
+.modal-description{font-size:11px;color:var(--muted);margin-bottom:18px}
+.field-label{font-size:11px;color:#a9b6b3;display:block;margin:14px 0 7px}
+.field{width:100%;background:#0e1618;border:1px solid var(--border);color:var(--text);padding:11px;border-radius:6px;outline:none}
+.field:focus{border-color:var(--orange)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+.modal-error{font-size:11px;color:var(--red);margin-top:10px;min-height:15px}
+.toast{position:fixed;right:25px;bottom:25px;background:#203033;border:1px solid var(--border);padding:13px 17px;border-radius:7px;font-size:12px;display:none;z-index:30;max-width:350px}
+.login-screen{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 35%,#1b2a2c 0%,#0c1113 65%)}
+.login-card{width:100%;max-width:390px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:32px}
+.login-card .brand{padding:0 0 25px}
+.login-card h2{font-size:22px;margin:0 0 8px}
+.login-card p{font-size:12px;color:var(--muted);margin:0 0 25px}
+.primary-btn{width:100%;margin-top:22px;background:var(--orange);color:#171a19;border:0;border-radius:6px;padding:12px;font-weight:700;font-size:12px}
+.login-error{font-size:11px;color:var(--red);margin-top:12px;min-height:15px}
+@media(max-width:1050px){.sensor-grid{grid-template-columns:repeat(3,1fr)}.metrics{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+ .sidebar{width:65px;padding:20px 8px}.brand{padding:0 5px 30px}
+ .brand-name,.brand-sub,.nav-btn span:not(.nav-icon),.nav-label,.side-bottom .connection span{display:none}
+ .nav-btn{justify-content:center;padding:12px 5px}.nav-btn.active{padding-left:3px}
+ .main{padding:20px 14px}.content-grid,.bottom-grid{grid-template-columns:1fr}
+ .sensor-grid{grid-template-columns:repeat(2,1fr)}
+ .topbar{align-items:flex-start}.clock{display:none}
+}
+</style>
+</head>
+
+<body>
+
+<div id="loginScreen" class="login-screen">
+ <div class="login-card">
+  <div class="brand">
+   <div class="brand-icon">⌁</div>
+   <div><div class="brand-name">SENTINEL</div><div class="brand-sub">IOT MONITORING SYSTEM</div></div>
+  </div>
+  <h2>Welcome back</h2>
+  <p>Sign in to access your monitoring dashboard.</p>
+  <form id="loginForm">
+   <label class="field-label" for="email">Email address</label>
+   <input class="field" id="email" type="email" placeholder="Enter your email" required>
+   <label class="field-label" for="password">Password</label>
+   <input class="field" id="password" type="password" placeholder="Enter your password" required>
+   <button class="primary-btn" id="loginButton" type="submit">SIGN IN TO DASHBOARD</button>
+   <div class="login-error" id="loginError"></div>
+  </form>
+ </div>
+</div>
+
+<div class="layout" id="dashboard" style="display:none">
+ <aside class="sidebar">
+  <div class="brand">
+   <div class="brand-icon">⌁</div>
+   <div><div class="brand-name">SENTINEL</div><div class="brand-sub">IOT MONITORING</div></div>
+  </div>
+  <div class="nav-label">WORKSPACE</div>
+  <button class="nav-btn active" data-section="overview"><span class="nav-icon">◫</span><span>Overview</span></button>
+  <button class="nav-btn" data-section="sensors"><span class="nav-icon">⌁</span><span>Live Sensors</span></button>
+  <button class="nav-btn" data-section="devices"><span class="nav-icon">▣</span><span>Devices</span></button>
+  <button class="nav-btn" data-section="alerts"><span class="nav-icon">⚑</span><span>Alerts</span></button>
+  <button class="nav-btn" data-section="rules"><span class="nav-icon">⚙</span><span>Rules</span></button>
+  <div class="side-bottom"><div class="connection"><span class="dot"></span><span>API connection active</span></div></div>
+ </aside>
+
+ <main class="main">
+  <header class="topbar">
+   <div>
+    <div class="eyebrow">MONITORING / CONTROL CENTER</div>
+    <h1 id="pageTitle">Operations overview</h1>
+    <div class="subtitle">Real-time visibility across your connected sensor network.</div>
+   </div>
+   <div class="top-actions">
+    <div class="system-pill">● SYSTEM ONLINE</div>
+    <div class="clock" id="clock"></div>
+    <button class="logout" id="logoutButton">Sign out</button>
+   </div>
+  </header>
+
+  <section class="section active" id="overview">
+   <div class="metrics">
+    <div class="metric"><div class="metric-label">CONNECTED SENSORS</div><div class="metric-value metric-teal" id="sensorCount">—</div><div class="metric-foot">Registered sensor units</div></div>
+    <div class="metric"><div class="metric-label">REGISTERED DEVICES</div><div class="metric-value" id="deviceCount">—</div><div class="metric-foot">Monitoring devices</div></div>
+    <div class="metric"><div class="metric-label">ACTIVE RULES</div><div class="metric-value metric-accent" id="ruleCount">—</div><div class="metric-foot">Enabled threshold rules</div></div>
+    <div class="metric"><div class="metric-label">UNREAD ALERTS</div><div class="metric-value metric-red" id="alertCount">—</div><div class="metric-foot">Require attention</div></div>
+   </div>
+
+   <div class="content-grid">
+    <div class="panel">
+     <div class="panel-head">
+      <div><div class="panel-title">Sensor telemetry</div><div class="panel-note">Recent recorded readings</div></div>
+      <select class="select" id="chartSensor"><option value="">Select sensor</option></select>
+     </div>
+     <div class="chart-wrap"><canvas id="telemetryChart"></canvas></div>
+    </div>
+    <div class="panel">
+     <div class="panel-head"><div><div class="panel-title">Latest alerts</div><div class="panel-note">Recent system notifications</div></div></div>
+     <div class="alert-list" id="overviewAlerts"><div class="loading">Loading alerts...</div></div>
+    </div>
+   </div>
+
+   <div class="panel section-panel">
+    <div class="panel-head">
+     <div><div class="panel-title">Live sensor status</div><div class="panel-note">Latest values from registered sensors</div></div>
+     <div class="refresh-note" id="lastUpdated">WAITING FOR DATA</div>
+    </div>
+    <div class="sensor-grid" id="sensorGrid"><div class="loading">Loading sensor data...</div></div>
+   </div>
+  </section>
+
+  <section class="section" id="sensors">
+   <div class="panel section-panel">
+    <div class="panel-head">
+     <div><div class="panel-title">Live sensor readings</div><div class="panel-note">Current values reported by each sensor</div></div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select class="select" id="exportSensor"><option value="">Select sensor to export</option></select>
+      <button class="action-btn" id="exportButton">↓ Export CSV</button>
+     </div>
+    </div>
+    <div class="sensor-grid" id="allSensorGrid"><div class="loading">Loading...</div></div>
+   </div>
+   <div class="panel">
+    <div class="panel-head"><div><div class="panel-title">Sensor registry</div><div class="panel-note">Registered sensor information</div></div></div>
+    <div class="table-wrap"><table><thead><tr><th>SENSOR</th><th>TYPE</th><th>UNIT</th><th>DEVICE ID</th><th>STATUS</th></tr></thead><tbody id="sensorTable"></tbody></table></div>
+   </div>
+  </section>
+
+  <section class="section" id="devices">
+   <div class="panel">
+    <div class="panel-head"><div><div class="panel-title">Device management</div><div class="panel-note">Registered monitoring devices</div></div></div>
+    <div class="table-wrap"><table><thead><tr><th>DEVICE</th><th>LOCATION</th><th>DESCRIPTION</th><th>STATUS</th></tr></thead><tbody id="deviceTable"></tbody></table></div>
+   </div>
+  </section>
+
+  <section class="section" id="alerts">
+   <div class="panel">
+    <div class="panel-head"><div><div class="panel-title">Alert center</div><div class="panel-note">Threshold and anomaly notifications</div></div></div>
+    <div class="alert-list" id="allAlerts"><div class="loading">Loading...</div></div>
+   </div>
+  </section>
+
+  <section class="section" id="rules">
+   <div class="panel">
+    <div class="panel-head">
+     <div><div class="panel-title">Monitoring rules</div><div class="panel-note">Configure conditions to automatically generate alerts.</div></div>
+     <button class="action-btn" id="openRuleModal">+ Create Rule</button>
+    </div>
+    <div class="table-wrap">
+     <table>
+      <thead>
+       <tr><th>RULE</th><th>SENSOR ID</th><th>CONDITION</th><th>THRESHOLD</th><th>COOLDOWN</th><th>STATUS</th><th>ACTION</th></tr>
+      </thead>
+      <tbody id="rulesTable"></tbody>
+     </table>
+    </div>
+   </div>
+  </section>
+ </main>
+</div>
+
+<!-- Create Rule Modal -->
+<div class="modal-backdrop" id="ruleModal">
+ <div class="modal">
+  <div class="modal-header">
+   <div class="modal-title">Create Monitoring Rule</div>
+   <button class="close-btn" id="closeRuleModal" type="button">×</button>
+  </div>
+  <div class="modal-description">Configure a threshold condition for one of your sensors.</div>
+  <form id="ruleForm">
+   <label class="field-label" for="ruleName">Rule name</label>
+   <input class="field" id="ruleName" placeholder="e.g. High Temperature" required maxlength="100">
+
+   <label class="field-label" for="ruleSensor">Select sensor</label>
+   <select class="field" id="ruleSensor" required></select>
+
+   <div class="form-row">
+    <div>
+     <label class="field-label" for="ruleOperator">Condition</label>
+     <select class="field" id="ruleOperator">
+      <option value=">">Greater than (&gt;)</option>
+      <option value="<">Less than (&lt;)</option>
+      <option value=">=">Greater or equal (≥)</option>
+      <option value="<=">Less or equal (≤)</option>
+      <option value="==">Equal (=)</option>
+      <option value="!=">Not equal (≠)</option>
+     </select>
+    </div>
+    <div>
+     <label class="field-label" for="ruleThreshold">Threshold value</label>
+     <input class="field" id="ruleThreshold" type="number" step="any" required placeholder="e.g. 40">
+    </div>
+   </div>
+
+   <label class="field-label" for="ruleCooldown">Cooldown (seconds)</label>
+   <input class="field" id="ruleCooldown" type="number" min="0" value="60" required>
+
+   <div class="modal-error" id="ruleError"></div>
+   <div class="modal-actions">
+    <button class="secondary-btn" id="cancelRule" type="button">Cancel</button>
+    <button class="action-btn" id="saveRule" type="submit">Save Rule</button>
+   </div>
+  </form>
+ </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API=window.location.origin;
+let token=localStorage.getItem("sentinel_token");
+let devices=[],sensors=[],readingsBySensor={},alerts=[],rules=[];
+let chart=null,refreshTimer=null;
+
+const $=id=>document.getElementById(id);
+
+function authHeaders(){
+ return {"Content-Type":"application/json","Authorization":"Bearer "+token};
+}
+
+async function api(path,options={}){
+ const response=await fetch(API+path,{
+  ...options,
+  headers:{...authHeaders(),...(options.headers||{})}
+ });
+ if(response.status===401){
+  logout();
+  throw new Error("Session expired. Please sign in again.");
+ }
+ if(!response.ok){
+  let message="Request failed ("+response.status+")";
+  try{const data=await response.json();message=data.detail||message}catch(e){}
+  throw new Error(message);
+ }
+ if(response.status===204)return null;
+ return response.json();
+}
+
+function showToast(message){
+ const el=$("toast");
+ el.textContent=message;
+ el.style.display="block";
+ setTimeout(()=>el.style.display="none",3500);
+}
+
+function logout(){
+ localStorage.removeItem("sentinel_token");
+ token=null;
+ if(refreshTimer)clearInterval(refreshTimer);
+ $("dashboard").style.display="none";
+ $("loginScreen").style.display="grid";
+}
+
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ $("loginError").textContent="";
+ $("loginButton").disabled=true;
+ $("loginButton").textContent="SIGNING IN...";
+ try{
+  const response=await fetch(API+"/auth/login",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({email:$("email").value,password:$("password").value})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.detail||"Login failed");
+  token=data.access_token;
+  localStorage.setItem("sentinel_token",token);
+  await startDashboard();
+ }catch(err){
+  $("loginError").textContent=err.message;
+ }finally{
+  $("loginButton").disabled=false;
+  $("loginButton").textContent="SIGN IN TO DASHBOARD";
+ }
+});
+
+$("logoutButton").addEventListener("click",logout);
+
+document.querySelectorAll(".nav-btn").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  button.classList.add("active");
+  $(button.dataset.section).classList.add("active");
+  const titles={
+   overview:"Operations overview",
+   sensors:"Live sensor monitoring",
+   devices:"Device management",
+   alerts:"Alert center",
+   rules:"Monitoring rules"
+  };
+  $("pageTitle").textContent=titles[button.dataset.section];
+ });
+});
+
+$("chartSensor").addEventListener("change",updateChart);
+
+function updateClock(){
+ $("clock").textContent=new Date().toLocaleTimeString([],{
+  hour:"2-digit",minute:"2-digit",second:"2-digit"
+ });
+}
+setInterval(updateClock,1000);
+updateClock();
+
+async function startDashboard(){
+ $("loginScreen").style.display="none";
+ $("dashboard").style.display="flex";
+ try{
+  await loadDashboard();
+  if(refreshTimer)clearInterval(refreshTimer);
+  refreshTimer=setInterval(()=>loadDashboard(true),5000);
+ }catch(err){showToast(err.message)}
+}
+
+async function loadDashboard(silent=false){
+ try{
+  const [deviceData,alertData,ruleData]=await Promise.all([
+   api("/devices/"),api("/alerts/"),api("/rules/")
+  ]);
+
+  devices=Array.isArray(deviceData)?deviceData:[];
+  alerts=Array.isArray(alertData)?alertData:[];
+  rules=Array.isArray(ruleData)?ruleData:[];
+
+  const sensorResults=await Promise.all(devices.map(async d=>({
+   device:d,
+   sensors:await api("/devices/"+d.id+"/sensors")
+  })));
+
+  sensors=sensorResults.flatMap(item=>
+   (Array.isArray(item.sensors)?item.sensors:[]).map(s=>({...s,deviceName:item.device.name}))
+  );
+
+  const readingResults=await Promise.all(sensors.map(async sensor=>{
+   try{
+    const data=await api("/readings/"+sensor.id+"?limit=30");
+    return [sensor.id,Array.isArray(data)?data:[]];
+   }catch(e){return [sensor.id,[]]}
+  }));
+
+  readingsBySensor=Object.fromEntries(readingResults);
+  renderDashboard();
+ }catch(err){
+  if(!silent)showToast("Could not load dashboard: "+err.message);
+  console.error(err);
+ }
+}
+
+function latestReading(sensorId){
+ const list=readingsBySensor[sensorId]||[];
+ if(!list.length)return null;
+ return [...list].sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp))[0];
+}
+
+function formatValue(value){
+ const number=Number(value);
+ return Number.isFinite(number)?number.toFixed(2):"—";
+}
+
+function renderDashboard(){
+ $("sensorCount").textContent=sensors.length;
+ $("deviceCount").textContent=devices.length;
+ $("ruleCount").textContent=rules.filter(r=>r.is_active).length;
+ $("alertCount").textContent=alerts.filter(a=>!a.is_read).length;
+
+ renderSensorCards($("sensorGrid"));
+ renderSensorCards($("allSensorGrid"));
+ renderSensorTable();
+ renderDeviceTable();
+ renderAlerts();
+ renderRules();
+ updateSensorOptions();
+ updateChart();
+
+ $("lastUpdated").textContent="UPDATED "+new Date().toLocaleTimeString();
+}
+
+function renderSensorCards(container){
+ if(!sensors.length){
+  container.innerHTML='<div class="empty">No sensors registered yet.</div>';
+  return;
+ }
+ container.innerHTML=sensors.map(sensor=>{
+  const reading=latestReading(sensor.id);
+  const value=reading?formatValue(reading.value):"—";
+  return `<div class="sensor-card">
+   <div class="sensor-name">${escapeHtml(sensor.name)}</div>
+   <div class="sensor-value">${value}<span class="sensor-unit"> ${escapeHtml(sensor.unit||"")}</span></div>
+   <div class="sensor-status"><span class="dot"></span>${reading?"RECEIVING DATA":"NO READINGS"}</div>
+  </div>`;
+ }).join("");
+}
+
+function renderSensorTable(){
+ $("sensorTable").innerHTML=sensors.map(s=>`
+  <tr>
+   <td>${escapeHtml(s.name)}</td>
+   <td>${escapeHtml(s.sensor_type||"—")}</td>
+   <td>${escapeHtml(s.unit||"—")}</td>
+   <td>${s.device_id}</td>
+   <td><span class="status-tag">${s.is_active?"ACTIVE":"INACTIVE"}</span></td>
+  </tr>`).join("")||'<tr><td colspan="5">No sensors found.</td></tr>';
+}
+
+function renderDeviceTable(){
+ $("deviceTable").innerHTML=devices.map(d=>`
+  <tr>
+   <td>${escapeHtml(d.name)}</td>
+   <td>${escapeHtml(d.location||"—")}</td>
+   <td>${escapeHtml(d.description||"—")}</td>
+   <td><span class="status-tag">${d.is_active?"ACTIVE":"INACTIVE"}</span></td>
+  </tr>`).join("")||'<tr><td colspan="4">No devices found.</td></tr>';
+}
+
+function renderAlerts(){
+ const recent=[...alerts].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ $("overviewAlerts").innerHTML=recent.slice(0,5).map(a=>alertHTML(a)).join("")||'<div class="empty">No alerts recorded. All clear.</div>';
+ $("allAlerts").innerHTML=recent.map(a=>alertHTML(a,true)).join("")||'<div class="empty">No alerts recorded. All clear.</div>';
+}
+
+function alertHTML(alert,showStatus=false){
+ const date=alert.created_at?new Date(alert.created_at).toLocaleString():"Recently";
+ return `<div class="alert-item">
+  <div class="alert-mark">!</div>
+  <div style="flex:1;min-width:0">
+   <div class="alert-message">${escapeHtml(alert.message||"Sensor alert")}</div>
+   <div class="alert-time">${escapeHtml(date)} · ${alert.is_read?"READ":"UNREAD"}</div>
+   ${!alert.is_read?`<button class="read-alert-btn" onclick="markAlertRead(${Number(alert.id)})">✓ Mark as read</button>`:""}
+  </div>
+ </div>`;
+}
+
+async function markAlertRead(alertId){
+ try{
+  await api(`/alerts/${alertId}/read`,{method:"PATCH"});
+  showToast("Alert marked as read.");
+  await loadDashboard(true);
+ }catch(error){
+  showToast("Could not update alert: "+error.message);
+ }
+}
+
+/* DISPLAY RULES AND DELETE BUTTON */
+function renderRules(){
+ $("rulesTable").innerHTML=rules.map(r=>`
+  <tr>
+   <td>${escapeHtml(r.name)}</td>
+   <td>${r.sensor_id}</td>
+   <td>${escapeHtml(r.operator)}</td>
+   <td>${formatValue(r.threshold)}</td>
+   <td>${r.cooldown_seconds}s</td>
+   <td><span class="status-tag ${r.is_active?"":"alert"}">${r.is_active?"ACTIVE":"DISABLED"}</span></td>
+   <td>
+    <button class="delete-rule-btn" onclick="deleteRule(${Number(r.id)})">
+     Delete
+    </button>
+   </td>
+  </tr>`).join("")||'<tr><td colspan="7">No rules configured.</td></tr>';
+}
+
+/* DELETE RULE */
+async function deleteRule(ruleId){
+ const rule=rules.find(r=>Number(r.id)===Number(ruleId));
+ const ruleName=rule?rule.name:"this rule";
+
+ const confirmed=confirm(
+  `Are you sure you want to permanently delete "${ruleName}"?`
+ );
+
+ if(!confirmed)return;
+
+ try{
+  await api(`/rules/${ruleId}`,{method:"DELETE"});
+  showToast("Rule deleted successfully.");
+  await loadDashboard(true);
+ }catch(error){
+  showToast("Could not delete rule: "+error.message);
+ }
+}
+
+function updateSensorOptions(){
+ const previous=$("chartSensor").value;
+ $("chartSensor").innerHTML=sensors.map(s=>
+  `<option value="${s.id}">${escapeHtml(s.name)}</option>`
+ ).join("");
+ if(sensors.some(s=>String(s.id)===previous))$("chartSensor").value=previous;
+
+ const exportSelect=$("exportSensor");
+ const oldExport=exportSelect.value;
+ exportSelect.innerHTML='<option value="">Select sensor to export</option>'+
+  sensors.map(s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("");
+ if(sensors.some(s=>String(s.id)===oldExport))exportSelect.value=oldExport;
+
+ const ruleSelect=$("ruleSensor");
+ const oldRule=ruleSelect.value;
+ ruleSelect.innerHTML=sensors.map(s=>
+  `<option value="${s.id}">${escapeHtml(s.name)}</option>`
+ ).join("");
+ if(sensors.some(s=>String(s.id)===oldRule))ruleSelect.value=oldRule;
+}
+
+function updateChart(){
+ const selectedId=$("chartSensor").value||(sensors[0]?String(sensors[0].id):"");
+ if(!selectedId)return;
+
+ const sensor=sensors.find(s=>String(s.id)===selectedId);
+ const list=[...(readingsBySensor[selectedId]||[])].sort(
+  (a,b)=>new Date(a.timestamp)-new Date(b.timestamp)
+ );
+ const labels=list.map(r=>new Date(r.timestamp).toLocaleTimeString([],{
+  hour:"2-digit",minute:"2-digit",second:"2-digit"
+ }));
+ const values=list.map(r=>Number(r.value));
+
+ if(chart){
+  chart.data.labels=labels;
+  chart.data.datasets[0].data=values;
+  chart.data.datasets[0].label=sensor?sensor.name:"Sensor";
+  chart.update("none");
+  return;
+ }
+
+ chart=new Chart($("telemetryChart").getContext("2d"),{
+  type:"line",
+  data:{labels,datasets:[{
+   label:sensor?sensor.name:"Sensor",
+   data:values,
+   borderColor:"#f49a38",
+   backgroundColor:"rgba(244,154,56,.10)",
+   borderWidth:2,pointRadius:2,pointHoverRadius:5,fill:true,tension:.35
+  }]},
+  options:{
+   responsive:true,maintainAspectRatio:false,
+   interaction:{intersect:false,mode:"index"},
+   plugins:{
+    legend:{display:false},
+    tooltip:{backgroundColor:"#11191c",borderColor:"#354547",borderWidth:1,titleColor:"#e8efed",bodyColor:"#f49a38"}
+   },
+   scales:{
+    x:{ticks:{color:"#81908e",maxTicksLimit:7,font:{size:9}},grid:{color:"#283638"}},
+    y:{ticks:{color:"#81908e",font:{size:10}},grid:{color:"#283638"}}
+   }
+  }
+ });
+}
+
+/* CREATE RULE */
+function openRuleModal(){
+ $("ruleError").textContent="";
+ $("ruleModal").classList.add("open");
+}
+function closeRuleModal(){
+ $("ruleModal").classList.remove("open");
+}
+$("openRuleModal").addEventListener("click",openRuleModal);
+$("closeRuleModal").addEventListener("click",closeRuleModal);
+$("cancelRule").addEventListener("click",closeRuleModal);
+$("ruleModal").addEventListener("click",e=>{
+ if(e.target===$("ruleModal"))closeRuleModal();
+});
+
+$("ruleForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const button=$("saveRule");
+ const payload={
+  name:$("ruleName").value.trim(),
+  sensor_id:Number($("ruleSensor").value),
+  operator:$("ruleOperator").value,
+  threshold:Number($("ruleThreshold").value),
+  cooldown_seconds:Number($("ruleCooldown").value),
+  is_active:true
+ };
+
+ if(!payload.sensor_id||!payload.name||!Number.isFinite(payload.threshold)){
+  $("ruleError").textContent="Please enter valid rule details.";
+  return;
+ }
+ if(!Number.isFinite(payload.cooldown_seconds)||payload.cooldown_seconds<0){
+  $("ruleError").textContent="Cooldown must be zero or greater.";
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="Saving...";
+ $("ruleError").textContent="";
+ try{
+  await api("/rules/",{
+   method:"POST",
+   body:JSON.stringify(payload)
+  });
+  closeRuleModal();
+  $("ruleForm").reset();
+  $("ruleCooldown").value=60;
+  showToast("Monitoring rule created successfully.");
+  await loadDashboard(true);
+ }catch(error){
+  $("ruleError").textContent=error.message;
+ }finally{
+  button.disabled=false;
+  button.textContent="Save Rule";
+ }
+});
+
+/* EXPORT SENSOR READINGS AS CSV */
+$("exportButton").addEventListener("click",async()=>{
+ const sensorId=$("exportSensor").value;
+ if(!sensorId){
+  showToast("Please select a sensor first.");
+  return;
+ }
+
+ const button=$("exportButton");
+ button.disabled=true;
+ button.textContent="Exporting...";
+ try{
+  const response=await fetch(API+"/readings/"+sensorId+"/export",{
+   headers:authHeaders()
+  });
+
+  if(response.status===401){
+   logout();
+   throw new Error("Session expired. Please sign in again.");
+  }
+  if(!response.ok){
+   let message="CSV export failed.";
+   try{const data=await response.json();message=data.detail||message}catch(e){}
+   throw new Error(message);
+  }
+
+  const blob=await response.blob();
+  const url=URL.createObjectURL(blob);
+  const sensor=sensors.find(s=>String(s.id)===String(sensorId));
+  const filename=(sensor?sensor.name:"sensor")
+   .toLowerCase().replace(/[^a-z0-9]+/g,"_")+"_readings.csv";
+
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+
+  showToast("CSV file exported successfully.");
+ }catch(error){
+  showToast(error.message);
+ }finally{
+  button.disabled=false;
+  button.textContent="↓ Export CSV";
+ }
+});
+
+function escapeHtml(value){
+ return String(value??"").replace(/[&<>"']/g,char=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[char]));
+}
+
+if(token)startDashboard();
+</script>
+</body>
+</html>
