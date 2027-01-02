@@ -10,6 +10,7 @@ from app.utils.security import (
     verify_password,
     create_access_token
 )
+from app.routes.dependencies import require_admin
 
 router = APIRouter()
 
@@ -83,3 +84,23 @@ def login_user(
             "role": user.role
         }
     }
+
+
+# Admin-only endpoint
+@router.get("/users", tags=["Admin"])
+def get_all_users(
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_admin)
+):
+    users = db.query(User).all()
+
+    return [
+        {
+            "id": user.id,
+            "name": user.name,
+            "email": user.email,
+            "role": user.role,
+            "is_active": user.is_active
+        }
+        for user in users
+    ]

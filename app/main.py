@@ -1,4 +1,7 @@
+
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from pathlib import Path
 
 from app.routes import auth, devices, ingest, rules, alerts, readings
 from app.services.ingestion_worker import start_worker
@@ -14,6 +17,13 @@ app = FastAPI(
 @app.on_event("startup")
 def startup_event():
     start_worker()
+
+
+@app.get("/")
+def dashboard():
+    return FileResponse(
+        Path(__file__).parent / "static" / "index.html"
+    )
 
 
 @app.get("/health")

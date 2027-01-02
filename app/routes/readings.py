@@ -1,5 +1,8 @@
+
 import csv
 import io
+
+from collections import defaultdict
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
@@ -86,6 +89,63 @@ def get_reading_summary(
         "minimum": result[1],
         "maximum": result[2],
         "average": result[3]
+    }
+
+
+@router.get("/{sensor_id}/aggregate")
+def get_reading_aggregation(
+    sensor_id: int,
+    period: str = "hourly",
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Aggregate sensor readings by hour or day.
+    """
+
+    get_user_sensor(sensor_id, db, current_user.id)
+
+    if period not in ["hourly", "daily"]:
+        raise HTTPException(
+            status_code=400,
+            detail="Period must be hourly or daily"
+        )
+
+    readings = (
+        db.query(Reading)
+        .filter(Reading.sensor_id == sensor_id)
+        .order_by(Reading.timestamp.asc())
+        .all()
+    )
+
+    grouped = defaultdict(list)
+
+    for reading in readings:
+        timestamp = reading.timestamp
+
+        if period == "hourly":
+            bucket = timestamp.strftime("%Y-%m-%d %H:00")
+        else:
+            bucket = timestamp.strftime("%Y-%m-%d")
+
+        grouped[bucket].append(reading.value)
+
+    results = []
+
+    for bucket, values in sorted(grouped.items()):
+        results.append({
+            "period": bucket,
+            "reading_count": len(values),
+            "minimum": min(values),
+            "maximum": max(values),
+            "average": round(sum(values) / len(values), 2)
+        })
+
+    return {
+        "sensor_id": sensor_id,
+        "aggregation": period,
+        "total_periods": len(results),
+        "data": results
     }
 
 
