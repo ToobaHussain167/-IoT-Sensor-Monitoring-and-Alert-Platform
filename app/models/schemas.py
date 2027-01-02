@@ -56,10 +56,9 @@ class DeviceResponse(BaseModel):
 # -------------------------
 
 class SensorCreate(BaseModel):
-    name: str = Field(min_length=2, max_length=100)
-    sensor_type: str = Field(min_length=2, max_length=50)
-    unit: str = Field(min_length=1, max_length=20)
-    device_id: int = Field(gt=0)
+    name: str
+    sensor_type: str
+    unit: str
 
 
 class SensorResponse(BaseModel):
