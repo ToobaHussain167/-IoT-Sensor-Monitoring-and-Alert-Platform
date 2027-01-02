@@ -164,7 +164,6 @@ Most application endpoints require authentication.
 
 ## Team Contributions
 
-Update this section with the actual names and contributions of all group members.
 
 - **Tooba Hussain:** Backend Development, API Integration, Database Management, User Authentication, and System Integration.
 - **Anoosha Mansoor:** IoT Sensor Simulation, Data Ingestion, Batch Processing, and Anomaly Detection.
